@@ -1,0 +1,47 @@
+{
+  "activities": [
+    {
+      "id": "1",
+      "title": "Demo arrival in Florence",
+      "transport": "Train demo",
+      "place": "Florence, Italy",
+      "note": "Fictional testing activity",
+      "time": "2026-12-12T17:24:46.093068+00:00",
+      "zone": "Europe/Rome"
+    },
+    {
+      "id": "2",
+      "title": "Demo sightseeing",
+      "transport": "Walking",
+      "place": "Florence, Italy",
+      "note": "Fictional testing activity",
+      "time": "2026-12-12T21:24:46.093068+00:00",
+      "zone": "Europe/Rome"
+    },
+    {
+      "id": "3",
+      "title": "Demo journey to Bologna",
+      "transport": "Bus demo",
+      "place": "Bologna, Italy",
+      "note": "Fictional testing activity",
+      "time": "2026-12-13T01:24:46.093068+00:00",
+      "zone": "Europe/Rome"
+    },
+    {
+      "id": "4",
+      "title": "Demo accommodation",
+      "transport": "Hotel demo",
+      "place": "Bologna, Italy",
+      "note": "Fictional testing activity",
+      "time": "2026-12-13T05:24:46.093068+00:00",
+      "zone": "Europe/Rome"
+    }
+  ],
+  "hotels": [
+    {
+      "name": "Fictional ABC Hotel",
+      "address": "",
+      "stay": "Demo only; no actual booking"
+    }
+  ]
+}

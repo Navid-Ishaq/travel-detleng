@@ -39,3 +39,17 @@ async function restoreSession(){if(!cloud||location.hash.includes('type=recovery
 nav();page('home');restoreSession();if(cloud&&(location.hash.includes('type=recovery')||location.hash.includes('type=invite'))){let p=new URLSearchParams(location.hash.slice(1));session={access_token:p.get('access_token')};window.history.replaceState(null,'',location.pathname);let pw=prompt('Choose a new strong password (at least 8 characters)');if(pw&&pw.length>=8)api('/auth/v1/user','PUT',{password:pw}).then(()=>msg('Password updated. Please sign in.')).catch(e=>msg(e.message)).finally(()=>session=null);else session=null}
 
 $('footerDemo').onclick=()=>demo?page('demoLab'):openDemo().catch(e=>msg(e.message));
+
+/* TRAVEL activity ticker: presentation only; existing itinerary and countdown unchanged. */
+(()=>{
+ const lane=$('nextBlock'), strip=lane.parentElement, button=el('button');
+ button.id='tickerMode';button.type='button';strip.insertBefore(button,$('theme'));
+ const track=el('div');track.className='ticker-track';track.setAttribute('aria-hidden','true');lane.append(track);
+ lane.classList.add('ticker-lane');
+ let mode='C',paused=false,last='';try{const m=localStorage.getItem('travel-ticker-mode');if(['A','B','C'].includes(m))mode=m}catch{}
+ function card(a,label){const d=el('div');d.className='ticker-card';const l=el('span',label+' · '),b=el('b',a?.title||'No upcoming timed activity'),s=el('small',a?fmt(a)+' · '+(a.transport||''):'');d.append(l,b,s);return d}
+ function render(){button.hidden=!authorized();if(!authorized()){track.replaceChildren();last='';return}const upcoming=trip.activities.filter(a=>a.time&&!done.has(a.id)&&!($('auto').checked&&elapsed(a)));const a=next();const items=mode==='B'?(upcoming.length?upcoming.slice(0,3):[null]):[a];const key=JSON.stringify([mode,items.map(x=>[x?.id,x?.title,x?.time,x?.transport]),lane.clientWidth]);if(key===last)return;last=key;lane.dataset.mode=mode;lane.classList.toggle('ticker-paused',paused);button.textContent='↔ '+mode;button.title='Activity display: '+({A:'Next activity train',B:'Top three upcoming',C:'Bounce banner'}[mode])+'. Click to switch.';button.setAttribute('aria-label',button.title);track.replaceChildren();if(mode==='C'){for(let i=0;i<2;i++)track.append(card(a,'Next activity'))}else{for(let i=0;i<2;i++){const group=el('div');group.className='ticker-group';const list=mode==='A'?[a,a,a]:items;list.forEach((v,j)=>group.append(card(v,j===0||mode==='A'?'Next activity':'Upcoming '+(j+1))));track.append(group)}}}
+ button.onclick=()=>{mode=({A:'B',B:'C',C:'A'})[mode];try{localStorage.setItem('travel-ticker-mode',mode)}catch{}paused=false;last='';render()};lane.addEventListener('click',()=>{paused=!paused;lane.classList.toggle('ticker-paused',paused)});lane.title='Tap to pause or resume animation';render();setInterval(render,500);window.addEventListener('resize',render);
+ // Allow public footer links from the documentary to open the corresponding existing page.
+ const destination=new URLSearchParams(location.search).get('view');if(['home','explore','weather','ai','story','help','demoLab'].includes(destination)){const wait=setInterval(()=>{if($('loginForm').querySelector('button').disabled)return;clearInterval(wait);if(destination==='demoLab')openDemo().catch(e=>msg(e.message));else page(destination);const u=new URL(location.href);u.searchParams.delete('view');window.history.replaceState(null,'',u.pathname+u.search+u.hash)},150)}
+})();

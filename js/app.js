@@ -40,16 +40,26 @@ nav();page('home');restoreSession();if(cloud&&(location.hash.includes('type=reco
 
 $('footerDemo').onclick=()=>demo?page('demoLab'):openDemo().catch(e=>msg(e.message));
 
-/* TRAVEL activity ticker: presentation only; existing itinerary and countdown unchanged. */
+/* TRAVEL activity ticker v173: family default; existing itinerary and countdown unchanged. */
 (()=>{
  const lane=$('nextBlock'), strip=lane.parentElement, button=el('button');
  button.id='tickerMode';button.type='button';strip.insertBefore(button,$('theme'));
  const track=el('div');track.className='ticker-track';track.setAttribute('aria-hidden','true');lane.append(track);
  lane.classList.add('ticker-lane');
- let mode='C',paused=false,last='';try{const m=localStorage.getItem('travel-ticker-mode');if(['A','B','C'].includes(m))mode=m}catch{}
+ let mode='C',paused=false,last='',scope='',shared='C',override=null,epoch=0,busy=false,lastPoll=0;
+ const valid=m=>['A','B','C'].includes(m);
+ const panel=el('article'), heading=el('h3','Banner Default Settings'), select=el('select'), save=el('button','Save Default Banner Settings'), reset=el('button','Use Admin Default'), feedback=el('p');
+ select.setAttribute('aria-label','Family default banner mode');for(const [v,t] of [['A','A — Next Activity Train'],['B','B — Top 3 Upcoming'],['C','C — Synchronized Bounce']])select.append(new Option(t,v));
+ save.type=reset.type='button';feedback.setAttribute('role','status');panel.append(heading,el('p','Set the default for your family. Personal overrides remain in effect until reset.'),select,save,feedback);$('admin').append(panel);strip.insertBefore(reset,$('theme'));reset.hidden=true;
+ function context(){return demo?'demo':real()?String(profile.family_id)+':'+String(profile.user_id):''}
+ function apply(){mode=override||shared;last='';render();reset.hidden=!real()||!override;}
+ function switchContext(){const k=context();if(k===scope)return;scope=k;epoch++;busy=false;lastPoll=0;shared='C';override=null;try{const v=localStorage.getItem('travel-ticker-v173:'+k);if(k&&k!=='demo'&&valid(v))override=v}catch{}select.value='C';feedback.textContent='';apply();}
+ async function poll(){if(!real()||busy)return;const e=epoch;busy=true;lastPoll=Date.now();try{const v=await rest('rpc/travel_banner_get_v173','POST',{});if(e!==epoch||context()!==scope||!valid(v))return;const changed=shared!==v;shared=v;if(document.activeElement!==select)select.value=v;if(changed)apply();}catch(e){if(profile?.role==='admin')feedback.textContent='Could not load family default: '+e.message;}finally{if(e===epoch)busy=false}}
+ save.onclick=async()=>{if(!real()||profile.role!=='admin'||save.disabled)return;const e=epoch,v=select.value;save.disabled=true;try{const result=await rest('rpc/travel_banner_set_v173','POST',{new_mode:v});if(e!==epoch||context()!==scope)return;if(!valid(result))throw Error('Invalid response');shared=result;override=null;try{localStorage.removeItem('travel-ticker-v173:'+scope)}catch{}apply();feedback.textContent='Family default saved: Mode '+shared;}catch(err){feedback.textContent=err.message}finally{save.disabled=false}};
+ reset.onclick=()=>{override=null;try{localStorage.removeItem('travel-ticker-v173:'+scope)}catch{}apply();};
  function card(a,label){const d=el('div');d.className='ticker-card';const l=el('span',label+' · '),b=el('b',a?.title||'No upcoming timed activity'),s=el('small',a?fmt(a)+' · '+(a.transport||''):'');d.append(l,b,s);return d}
  function render(){button.hidden=!authorized();if(!authorized()){track.replaceChildren();last='';return}const upcoming=trip.activities.filter(a=>a.time&&!done.has(a.id)&&!($('auto').checked&&elapsed(a)));const a=next();const items=mode==='B'?(upcoming.length?upcoming.slice(0,3):[null]):[a];const key=JSON.stringify([mode,items.map(x=>[x?.id,x?.title,x?.time,x?.transport]),lane.clientWidth]);if(key===last)return;last=key;lane.dataset.mode=mode;lane.classList.toggle('ticker-paused',paused);button.textContent='↔ '+mode;button.title='Activity display: '+({A:'Next activity train',B:'Top three upcoming',C:'Bounce banner'}[mode])+'. Click to switch.';button.setAttribute('aria-label',button.title);track.replaceChildren();if(mode==='C'){for(let i=0;i<2;i++)track.append(card(a,'Next activity'))}else{for(let i=0;i<2;i++){const group=el('div');group.className='ticker-group';const list=mode==='A'?[a,a,a]:items;list.forEach((v,j)=>group.append(card(v,j===0||mode==='A'?'Next activity':'Upcoming '+(j+1))));track.append(group)}}}
- button.onclick=()=>{mode=({A:'B',B:'C',C:'A'})[mode];try{localStorage.setItem('travel-ticker-mode',mode)}catch{}paused=false;last='';render()};lane.addEventListener('click',()=>{paused=!paused;lane.classList.toggle('ticker-paused',paused)});lane.title='Tap to pause or resume animation';render();setInterval(render,500);window.addEventListener('resize',render);
+ button.onclick=()=>{switchContext();override=({A:'B',B:'C',C:'A'})[mode];try{if(real())localStorage.setItem('travel-ticker-v173:'+scope,override)}catch{}paused=false;apply()};lane.addEventListener('click',()=>{paused=!paused;lane.classList.toggle('ticker-paused',paused)});lane.title='Tap to pause or resume animation';render();setInterval(()=>{switchContext();if(real()&&Date.now()-lastPoll>=15000)poll();render()},500);window.addEventListener('resize',render);
  // Allow public footer links from the documentary to open the corresponding existing page.
  const destination=new URLSearchParams(location.search).get('view');if(['home','explore','weather','ai','story','help','demoLab'].includes(destination)){const wait=setInterval(()=>{if($('loginForm').querySelector('button').disabled)return;clearInterval(wait);if(destination==='demoLab')openDemo().catch(e=>msg(e.message));else page(destination);const u=new URL(location.href);u.searchParams.delete('view');window.history.replaceState(null,'',u.pathname+u.search+u.hash)},150)}
 })();

@@ -1,0 +1,12 @@
+.env*
+*.pfx
+*.pem
+*.key
+*.pdf
+*.zip
+*private*.json
+private/
+
+# Private family photos: never publish through GitHub Pages
+/Content/images/
+/content/images/

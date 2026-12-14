@@ -1,0 +1,25 @@
+
+/* TRAVEL - Golden Slideshow Tab */
+button.travel-slideshow-gold {
+    background: linear-gradient(110deg, #facc15, #fff2a1, #facc15) !important;
+    color: #10343c !important;
+    font-weight: 700 !important;
+    border-color: #facc15 !important;
+    animation: slideshowGlow 1.8s ease-in-out infinite;
+}
+
+@keyframes slideshowGlow {
+    0%, 100% {
+        box-shadow: 0 0 3px #facc1555;
+    }
+    50% {
+        box-shadow: 0 0 15px #facc15cc;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    button.travel-slideshow-gold {
+        animation: none;
+    }
+}
+
